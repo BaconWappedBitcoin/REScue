@@ -10,6 +10,8 @@
  * dark both pass 4.5:1 text contrast). The pill is 20px high to sit on Reddit's credit-bar line,
  * and wraps with the bar rather than clipping at narrow widths.
  */
+import { C } from '../contracts/reddit';
+
 export const BUTTON_CSS = `
 :root .rescue-btn {
   display: inline-flex; align-items: center; box-sizing: border-box;
@@ -27,6 +29,11 @@ export const BUTTON_CSS = `
 :root .rescue-btn:focus-visible { outline: 2px solid var(--rescue-accent, #336699); outline-offset: 1px; }
 :root .rescue-btn[aria-pressed="true"] { border-color: var(--rescue-accent, #336699); box-shadow: inset 0 0 0 1px var(--rescue-accent, #336699); }
 :root .rescue-btn[hidden] { display: none; }
+/* Reddit's own comment menu ("..." with Edit, Save, Delete) opens over the comments below it, whose
+   REScue pills sit at z-index 2 and painted through it (Firefox, 2026-11-28). The menu's element, and
+   the comment holding the focus while it is open, are lifted above the pills. No layout change. */
+:root ${C.commentActions.overflowMenu} { position: relative; z-index: 3; }
+:root ${C.comment}:focus-within { position: relative; z-index: 3; }
 :root .rescue-label {
   display: inline-block; box-sizing: border-box; margin: 0 3px; padding: 0 5px;
   border: 0; border-radius: 3px; background: var(--rescue-label-bg, #f0f0f1);
