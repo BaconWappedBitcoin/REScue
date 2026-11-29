@@ -65,9 +65,28 @@ export interface ThreadComment {
   /** When the comment was last edited (ms since 1970), or null when it was not. */
   edited: number | null;
 }
+/** Any comment in a thread's JSON, at any depth (`CommentsResult.all`). */
+export interface ThreadReply {
+  /** Full name, e.g. "t1_abc123". */
+  id: string;
+  author: string | null;
+  /** The comment's raw Markdown, or null if Reddit sent none. */
+  body: string | null;
+  score: number | null;
+  /** When it was written (ms since 1970), or null. */
+  created: number | null;
+  /** Full name of what it answers: the post ("t3_…") or another comment. */
+  parent: string | null;
+  depth: number;
+}
 export interface CommentsResult {
   post: InfoPost;
+  /** The thread's top-level comments only. */
   comments: ThreadComment[];
+  /** Every comment Reddit sent, replies included, in page order (parents before their replies). */
+  all: ThreadReply[];
+  /** The post's author, or null when Reddit sent none ([deleted]). */
+  postAuthor: string | null;
 }
 
 export interface MeResult {
@@ -220,7 +239,30 @@ export const PARSERS: { [K in JsonEndpoint]: (raw: unknown) => JsonData<K> | nul
         edited: editedOf(cd.edited),
       });
     }
-    return { post, comments };
+    const all: ThreadReply[] = [];
+    const walk = (children: unknown[], depth: number): void => {
+      for (const c of children) {
+        const cd = childData(c);
+        if (!cd || !isObj(c) || c.kind !== 't1') continue;
+        const id = str(cd.name);
+        if (!id) continue;
+        all.push({
+          id,
+          author: str(cd.author),
+          body: typeof cd.body === 'string' ? cd.body : null,
+          score: numOrNull(cd.score),
+          created: typeof cd.created_utc === 'number' ? Math.round(cd.created_utc * 1000) : null,
+          parent: str(cd.parent_id),
+          depth,
+        });
+        // A comment with replies has a listing in `replies`; one without has an empty string.
+        const sub = listing(cd.replies);
+        if (sub) walk(sub.children, depth + 1);
+      }
+    };
+    walk(rest.children, 0);
+    const postAuthor = str(d.author);
+    return { post, comments, all, postAuthor: postAuthor === '[deleted]' ? null : postAuthor };
   },
   me(raw) {
     if (!isObj(raw)) return null;

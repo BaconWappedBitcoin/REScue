@@ -42,6 +42,7 @@ import { hidePromoted } from './listings/hidePromoted';
 import { hideLinks } from './listings/hideLinks';
 import { xPostLinks } from './listings/xPostLinks';
 import { linksNewTab } from './comments/linksNewTab';
+import { opComments } from './listings/opComments';
 import { headerButton } from './appearance/headerButton';
 import { subredditTagger } from './listings/subredditTagger';
 import { inlineMedia } from './listings/inlineMedia';
@@ -112,6 +113,7 @@ export const MODULES: ModuleDefinition[] = [
   commentTools,
   tableTools,
   linksNewTab,
+  opComments,
   showSource,
   autoHide,
   subredditTagger,

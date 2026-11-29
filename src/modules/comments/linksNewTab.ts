@@ -54,11 +54,21 @@ export function postLinkOf(target: Element): string | null {
   return thumb ? (post.querySelector('a.rescue-otitle')?.getAttribute('href') ?? null) : null;
 }
 
+/** The old look's "N comments" word of a post's link row: where it goes, or null for any other click. */
+export function commentsLinkOf(target: Element): string | null {
+  const a = target.closest('a.rescue-ocomments');
+  return a && a.closest(C.post) ? a.getAttribute('href') : null;
+}
+
 let postLinks = false;
+let commentLinks = false;
 /** Capture on the document: runs before Reddit's router and the old look's own thumbnail click. */
 function onClick(e: MouseEvent): void {
-  if (!postLinks || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-  const href = e.target instanceof Element ? postLinkOf(e.target) : null;
+  if ((!postLinks && !commentLinks) || e.button !== 0) return;
+  if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  if (!(e.target instanceof Element)) return;
+  const href =
+    (commentLinks ? commentsLinkOf(e.target) : null) ?? (postLinks ? postLinkOf(e.target) : null);
   if (!href) return;
   e.preventDefault();
   e.stopPropagation();
@@ -90,15 +100,24 @@ export const linksNewTab = defineModule({
       description:
         'Clicking a post’s title or thumbnail opens it in a new tab, as old Reddit’s “open links in a new window” did. Ctrl-, Shift- and middle-clicks still do what the browser does.',
     },
+    commentLinks: {
+      type: 'boolean',
+      default: true,
+      title: 'Comments links too (Old Reddit look)',
+      description:
+        'Clicking a post’s “N comments” word opens the thread in a new tab. Ctrl-, Shift- and middle-clicks still do what the browser does. (Reddit’s own comments button, outside the Old Reddit look, is not changed; the keyboard has “Open comments in a new tab”.)',
+    },
   },
 
   init(ctx) {
     postLinks = (ctx.options.postLinks as boolean | undefined) !== false;
+    commentLinks = (ctx.options.commentLinks as boolean | undefined) !== false;
     document.addEventListener('click', onClick, true);
   },
 
   onSettings(ctx) {
     postLinks = (ctx.options.postLinks as boolean | undefined) !== false;
+    commentLinks = (ctx.options.commentLinks as boolean | undefined) !== false;
   },
 
   onItems(batch) {
@@ -108,6 +127,7 @@ export const linksNewTab = defineModule({
 
   dispose() {
     postLinks = false;
+    commentLinks = false;
     document.removeEventListener('click', onClick, true);
     restore();
   },

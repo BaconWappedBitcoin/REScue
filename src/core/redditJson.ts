@@ -31,6 +31,7 @@ export type {
   MineSub,
   MultiFeed,
   ThreadComment,
+  ThreadReply,
 } from './redditJsonParse';
 
 export type JsonFailure = 'params' | 'backoff' | 'blocked' | 'network' | 'http' | 'html' | 'shape';

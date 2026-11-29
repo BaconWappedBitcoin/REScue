@@ -127,6 +127,7 @@ const BY_MODULE_ID: Record<string, ConsoleCategory> = {
   interstitials: 'browsing',
   oldRedditRedirect: 'browsing',
   linksNewTab: 'comments',
+  opComments: 'browsing',
   commentTools: 'comments',
   threadSubscriptions: 'comments',
   // RES sourceSnudown's "source" button (feature-matrix row still Deferred, so no resId).
