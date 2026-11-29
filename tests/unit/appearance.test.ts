@@ -8,7 +8,7 @@ import { formatLocalDate, localDate } from '../../src/modules/appearance/localDa
 import { logoLink, logoTarget, safeLocalPath } from '../../src/modules/appearance/logoLink';
 import { pageNavigator } from '../../src/modules/appearance/pageNavigator';
 import { searchHelper } from '../../src/modules/appearance/searchHelper';
-import { tweaksCss, styleTweaks } from '../../src/modules/appearance/styleTweaks';
+import { markEmptyRecentWrappers, tweaksCss, styleTweaks } from '../../src/modules/appearance/styleTweaks';
 import {
   shortcutHref,
   shortcutLabel,
@@ -408,8 +408,24 @@ describe('disableChat and styleTweaks', () => {
     expect(css).toContain('display: none !important');
     expect(tweaksCss(base)).not.toContain('recent-posts');
     expect(tweaksCss({ ...base, hideRecentPosts: true })).toContain(
-      'recent-posts { display: none !important; }',
+      'recent-posts, [data-rescue-empty-wrap] { display: none !important; }',
     );
+  });
+
+  it('hides the card Reddit wraps around Recent posts, but never a wrapper with other content', () => {
+    document.body.innerHTML = `<div id="right-sidebar-container">
+      <div id="rail"><aside id="card" class="p-md bg-neutral-background-weak">
+        <recent-posts><aside class="recent-posts-right-rail"><h2>Recent posts</h2><button>Clear</button></aside></recent-posts>
+      </aside><footer id="foot">Reddit Rules</footer></div></div>`;
+    expect(markEmptyRecentWrappers(document, true)).toBe(1);
+    expect(document.getElementById('card')!.hasAttribute('data-rescue-empty-wrap')).toBe(true);
+    // The rail also holds the footer, so it stays; the sidebar itself is never marked.
+    expect(document.getElementById('rail')!.hasAttribute('data-rescue-empty-wrap')).toBe(false);
+    expect(markEmptyRecentWrappers(document, false)).toBe(0);
+    expect(document.querySelector('[data-rescue-empty-wrap]')).toBeNull();
+    // Outside the right sidebar nothing is touched.
+    document.body.innerHTML = '<main><div id="w"><recent-posts></recent-posts></div></main>';
+    expect(markEmptyRecentWrappers(document, true)).toBe(0);
   });
 
   it('writes only validated colours and sizes into the tweaks stylesheet', () => {

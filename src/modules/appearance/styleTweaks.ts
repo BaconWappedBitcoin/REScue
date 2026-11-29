@@ -80,7 +80,9 @@ export function tweaksCss(o: TweakOptions): string {
   }
   if (o.hideSuggestedCommunities)
     css.push(`${C.suggestedCommunities} { display: none !important; }`);
-  if (o.hideRecentPosts) css.push(`${C.recentPosts} { display: none !important; }`);
+  if (o.hideRecentPosts) {
+    css.push(`${C.recentPosts}, [${EMPTY_WRAPPER_ATTR}] { display: none !important; }`);
+  }
   const transform = TITLE_TRANSFORM[o.postTitleCapitalization ?? 'none'];
   if (transform) css.push(`${postTitleSelector()} { text-transform: ${transform}; }`);
   return css.join('\n');
@@ -91,6 +93,62 @@ const TITLE_TRANSFORM: Record<string, string | undefined> = {
   lowercase: 'lowercase',
   titlecase: 'capitalize',
 };
+
+/**
+ * Reddit draws the "Recent posts" card on a wrapper around `recent-posts` (a padded, coloured
+ * `aside`), so hiding the element alone leaves an empty bar in the sidebar. This marks each
+ * wrapper between `recent-posts` and the sidebar that holds nothing else visible, so the
+ * stylesheet hides it too. A wrapper with any other content (the footer, another card) is kept.
+ */
+export const EMPTY_WRAPPER_ATTR = 'data-rescue-empty-wrap';
+
+/** An element that shows nothing: no text and no picture, button or field inside it. */
+function showsNothing(e: Element): boolean {
+  if (e.hasAttribute(EMPTY_WRAPPER_ATTR) || e.matches(C.recentPosts)) return true;
+  if ((e as HTMLElement).hidden) return true;
+  if ((e.textContent ?? '').trim()) return false;
+  return !e.querySelector('img, svg, video, iframe, canvas, button, input, textarea, select');
+}
+
+/** Mark (on) or unmark (off) the wrappers left empty by hiding `recent-posts`; returns how many. */
+export function markEmptyRecentWrappers(doc: Document, on: boolean): number {
+  for (const e of doc.querySelectorAll(`[${EMPTY_WRAPPER_ATTR}]`)) {
+    e.removeAttribute(EMPTY_WRAPPER_ATTR);
+  }
+  if (!on) return 0;
+  let n = 0;
+  for (const rp of doc.querySelectorAll(`${C.rightSidebar} ${C.recentPosts}`)) {
+    const side = rp.closest(C.rightSidebar);
+    for (let wrap = rp.parentElement; wrap && wrap !== side; wrap = wrap.parentElement) {
+      if (![...wrap.children].every(showsNothing)) break;
+      wrap.setAttribute(EMPTY_WRAPPER_ATTR, '');
+      n++;
+    }
+  }
+  return n;
+}
+
+/** While "Hide recent posts" is on, re-mark the wrappers as Reddit renders or re-renders the sidebar. */
+let wrapWatch: MutationObserver | null = null;
+let wrapTimer: ReturnType<typeof setTimeout> | null = null;
+function watchRecentWrappers(on: boolean): void {
+  wrapWatch?.disconnect();
+  wrapWatch = null;
+  if (wrapTimer) clearTimeout(wrapTimer);
+  wrapTimer = null;
+  markEmptyRecentWrappers(document, on);
+  if (!on) return;
+  wrapWatch = new MutationObserver((records) => {
+    // Our own attribute changes do not reach here (childList only); a burst of changes is one pass.
+    if (!records.some((r) => r.addedNodes.length || r.removedNodes.length)) return;
+    if (wrapTimer) return;
+    wrapTimer = setTimeout(() => {
+      wrapTimer = null;
+      markEmptyRecentWrappers(document, true);
+    }, 150);
+  });
+  wrapWatch.observe(document.documentElement, { childList: true, subtree: true });
+}
 
 /** Mark (or unmark) the long address links under `root`; returns how many are marked. */
 export function markLongLinks(root: ParentNode, on: boolean): number {
@@ -199,6 +257,7 @@ export const styleTweaks = defineModule({
   init(ctx) {
     setStyle(STYLE_ID, tweaksCss(ctx.options));
     if (ctx.options.truncateLongLinks) markLongLinks(document, true);
+    watchRecentWrappers(Boolean(ctx.options.hideRecentPosts));
   },
 
   onItems(batch, ctx) {
@@ -210,10 +269,12 @@ export const styleTweaks = defineModule({
   onSettings(ctx) {
     setStyle(STYLE_ID, tweaksCss(ctx.options));
     markLongLinks(document, Boolean(ctx.options.truncateLongLinks));
+    watchRecentWrappers(Boolean(ctx.options.hideRecentPosts));
   },
 
   dispose() {
     removeStyle(STYLE_ID);
     markLongLinks(document, false);
+    watchRecentWrappers(false);
   },
 });
