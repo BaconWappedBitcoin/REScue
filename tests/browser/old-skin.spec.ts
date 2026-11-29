@@ -1,6 +1,15 @@
 import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { launchWithExtension, waitForRescue } from './harness';
-import { LISTING, THREAD, MY_THREAD, PROFILE, listing, thread, profile } from './old-skin-fixture';
+import {
+  LISTING,
+  THREAD,
+  MY_THREAD,
+  MY_THREAD_NO_NAME,
+  PROFILE,
+  listing,
+  thread,
+  profile,
+} from './old-skin-fixture';
 import { POSTS } from '../fixtures/pages';
 
 // oldRedditSkin (a REScue extra): off by default; on, feeds, search results and threads get the old
@@ -18,6 +27,10 @@ test.beforeEach(async () => {
     [LISTING]: listing(),
     [THREAD]: thread(),
     [MY_THREAD]: thread(true, 'me_the_reader'),
+    [MY_THREAD_NO_NAME]: thread(true, 'me_the_reader').replace(
+      /<after-login-toast-dispatcher[^>]*><\/after-login-toast-dispatcher>/,
+      '',
+    ),
     [PROFILE]: profile(),
   };
   await ctx.route(/^https:\/\/(www|sh)\.reddit\.com\//, (route) => {
@@ -415,12 +428,33 @@ test('your own comments get edit, inbox replies and delete, pressing Reddit’s 
   for (const word of ['edit', 'disable inbox replies', 'delete']) {
     await expect(row.getByText(word, { exact: true })).toBeVisible();
   }
-  await expect(theirs.locator('.rescue-ocl').first()).not.toContainText('inbox');
-  await expect(theirs.locator('.rescue-ocl').first()).not.toContainText('delete');
+  // The own-comment words are built on every comment and shown only on the reader's own.
+  const theirRow = theirs.locator('.rescue-ocl').first();
+  await expect(theirRow.getByText('edit', { exact: true })).toBeHidden();
+  await expect(theirRow.getByText('disable inbox replies', { exact: true })).toBeHidden();
+  await expect(theirRow.getByText('delete', { exact: true })).toBeHidden();
   const id = await mine.getAttribute('thingid');
   await row.getByText('disable inbox replies', { exact: true }).click();
   await expect.poll(() => clicks(page)).toContain(`${id}:item-Disable inbox replies`);
   await expect(row.getByText('enable inbox replies', { exact: true })).toBeVisible();
   await row.getByText('delete', { exact: true }).click();
   await expect.poll(() => clicks(page)).toContain(`${id}:item-Delete`);
+});
+
+test('with no name on the page, Reddit’s own menu still marks your comments as yours', async () => {
+  // Live 2026-11-29: signed in, but nothing on the page named the reader, so the words never showed.
+  const page = await open(MY_THREAD_NO_NAME, {});
+  const mine = page
+    .locator('shreddit-comment[author="me_the_reader"]:not(:has(shreddit-comment))')
+    .first();
+  const theirs = page
+    .locator('shreddit-comment:not([author="me_the_reader"]):not(:has(shreddit-comment))')
+    .first();
+  const row = mine.locator('.rescue-ocl').first();
+  for (const word of ['edit', 'disable inbox replies', 'delete']) {
+    await expect(row.getByText(word, { exact: true })).toBeVisible();
+  }
+  await expect(
+    theirs.locator('.rescue-ocl').first().getByText('edit', { exact: true }),
+  ).toBeHidden();
 });

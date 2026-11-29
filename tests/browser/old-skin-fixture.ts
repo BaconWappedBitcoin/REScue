@@ -11,6 +11,9 @@ export const LISTING = 'https://www.reddit.com/r/science/';
 export const THREAD = 'https://www.reddit.com/r/Layoffs/comments/text1/got_laid_off/';
 /** The same thread, where the reader (me_the_reader) wrote some of the comments. */
 export const MY_THREAD = 'https://www.reddit.com/r/Layoffs/comments/text1/got_laid_off/?mine=1';
+/** MY_THREAD as Reddit served it live on 2026-11-29: signed in, but no element names the reader. */
+export const MY_THREAD_NO_NAME =
+  'https://www.reddit.com/r/Layoffs/comments/text1/got_laid_off/?mine=1&noname=1';
 export const PROFILE = 'https://www.reddit.com/user/alice/';
 
 export const SORT = `<div class="sortrow"><shreddit-sort-dropdown sort-event="feed-sort-change"><div slot="dropdown-items">
@@ -86,7 +89,7 @@ for (const c of document.querySelectorAll('shreddit-comment')) {
   const reply = document.createElement('button'); reply.textContent = 'Reply';
   reply.addEventListener('click', () => { window.__clicks.push(id + ':reply'); const box = document.createElement('textarea'); box.id = 'reply-box-' + id; c.appendChild(box); });
   tracker.appendChild(reply); row.appendChild(tracker);
-  const menu = document.createElement('shreddit-overflow-menu'); menu.setAttribute('slot', 'overflow'); if (c.getAttribute('author') === 'me_the_reader') menu.setAttribute('is-send-replies', '');
+  const menu = document.createElement('shreddit-overflow-menu'); menu.setAttribute('slot', 'overflow'); if (c.getAttribute('author') === 'me_the_reader') { menu.setAttribute('is-send-replies', ''); menu.setAttribute('editable-comment', ''); menu.setAttribute('is-comment-author', ''); }
   const mr = menu.attachShadow({ mode: 'open' });
   mr.innerHTML = '<button id="overflow-trigger" aria-expanded="false">…</button><div class="items" hidden><div role="menuitem">Save</div><div role="menuitem">Report</div>' + (c.getAttribute('author') === 'me_the_reader' ? '<div role="menuitem">Disable inbox replies</div><div role="menuitem">Delete</div>' : '') + '</div>';
   const t = mr.querySelector('#overflow-trigger'); const items = mr.querySelector('.items');

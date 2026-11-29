@@ -12,11 +12,17 @@ export const EXTENSION_DIR = resolve(
   '../../.output/chrome-mv3',
 );
 
+/**
+ * The browser channel: Playwright's own Chromium unless RESCUE_PW_CHANNEL names another (e.g.
+ * "msedge", for a machine where Playwright's Chromium will not start).
+ */
+const CHANNEL = process.env.RESCUE_PW_CHANNEL || 'chromium';
+
 export async function launchWithExtension(): Promise<BrowserContext> {
   const userDataDir = await freshProfileDir('rescue-pw-');
   return chromium.launchPersistentContext(userDataDir, {
     // Extensions need the new headless mode (channel 'chromium'), or headed.
-    channel: 'chromium',
+    channel: CHANNEL,
     headless: true,
     args: [`--disable-extensions-except=${EXTENSION_DIR}`, `--load-extension=${EXTENSION_DIR}`],
   });

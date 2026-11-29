@@ -28,6 +28,8 @@ import { NativeAdapter } from '../layout/native/adapter';
 import { Selection } from '../layout/native/selection';
 import { createToolbar } from '../layout/native/toolbar';
 import { pageStartable, readSession, watchSession } from '../model/session';
+import type { Session } from '../model/types';
+import { getJson } from '../core/redditJson';
 import { MODULES } from '../modules';
 import {
   applyEarlyCommentMedia,
@@ -248,6 +250,19 @@ export default defineContentScript({
 
         await domReady;
         session = readSession();
+        // Signed in, but the page names nobody (live 2026-11-29: none of C.session's name sources were
+        // on the page): ask Reddit's own read-only /api/me.json once, so "your own" posts and comments
+        // are known. A failed read leaves the name unknown, as before.
+        let apiName: string | null = null;
+        const withName = (s: Session): Session =>
+          s.signedIn && !s.username && apiName ? { ...s, username: apiName } : s;
+        if (session.signedIn && !session.username) {
+          void getJson('me', {}).then((r) => {
+            if (!r.ok || !r.data.signedIn || !r.data.name) return;
+            apiName = r.data.name;
+            session = withName(session);
+          });
+        }
         if (new URLSearchParams(location.search).has(FROM_OLD_PARAM)) {
           const u = new URL(location.href);
           u.searchParams.delete(FROM_OLD_PARAM);
@@ -299,7 +314,7 @@ export default defineContentScript({
 
         onDispose(
           watchSession((s) => {
-            session = s;
+            session = withName(s);
           }),
         );
         onDispose(

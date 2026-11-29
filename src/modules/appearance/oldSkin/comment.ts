@@ -64,6 +64,8 @@ export class CommentView {
   private readonly save: HTMLButtonElement;
   private readonly sourceBtn: HTMLButtonElement;
   private inboxBtn: HTMLButtonElement | null = null;
+  /** The own-comment words (edit, inbox replies, delete, brand affiliate); hidden unless yours. */
+  private own: HTMLElement[] = [];
   /** The state REScue last set; Reddit's attribute only catches up on the next page load (live). */
   private inboxSet: boolean | null = null;
   private saved = false;
@@ -92,17 +94,20 @@ export class CommentView {
   ): CommentView | null {
     const id = host.getAttribute(A.id);
     if (!id) return null;
-    return new CommentView(host, ctx, prefs, id, CommentView.isOwn(host, ctx));
+    return new CommentView(host, ctx, prefs, id);
   }
 
   /**
-   * Whether the signed-in user wrote this comment. A comment just posted can lack its author
-   * attribute (or the session name can still be unknown) when first mounted, so intact() asks again
-   * and a changed answer remounts the row with the edit / delete words.
+   * Whether the signed-in user wrote this comment. Reddit's own menu says so (`is-comment-author` /
+   * `editable-comment` on the row's overflow menu, live 2026-11-29); that is read first, because the
+   * page may not name the signed-in user at all (live 2026-11-29: no username anywhere REScue looks).
+   * The menu hydrates after the row, so this is asked again on every fill().
    */
-  private static isOwn(host: Element, ctx: Ctx): boolean {
-    const me = ctx.session.username?.toLowerCase();
-    const author = host.getAttribute(A.author) || null;
+  private isOwn(): boolean {
+    const menu = this.row()?.querySelector(C.commentActions.overflowMenu);
+    if (menu && C.commentActions.editableAttrs.some((a) => menu.hasAttribute(a))) return true;
+    const me = this.ctx.session.username?.toLowerCase();
+    const author = this.host.getAttribute(A.author) || null;
     return !!me && author?.toLowerCase() === me;
   }
 
@@ -111,7 +116,6 @@ export class CommentView {
     private readonly ctx: Ctx,
     private readonly prefs: () => CommentPrefs,
     id: string,
-    private readonly own: boolean,
   ) {
     this.id = id;
     const target = { id, source: host };
@@ -138,15 +142,9 @@ export class CommentView {
       h('li', null, this.permalink),
       h('li', null, this.save),
       // Your own comment: old Reddit's edit, inbox-replies and delete words, each pressing the row
-      // of Reddit's own menu (Reddit asks before deleting).
-      ...(own
-        ? [
-            this.item('edit', () => ctx.actions.startEdit(target)),
-            h('li', null, this.inboxToggle(target)),
-            this.item('delete', () => ctx.actions.delete(target)),
-            this.item('brand affiliate', () => ctx.actions.postOption(target, 'brand')),
-          ]
-        : []),
+      // of Reddit's own menu (Reddit asks before deleting). Always built; fill() shows them only
+      // on your own comments.
+      ...this.ownItems(target),
       this.item('report', () => ctx.actions.report(target)),
       h('li', null, this.sourceBtn),
       this.item('reply', () => ctx.actions.startReply(target)),
@@ -171,6 +169,17 @@ export class CommentView {
     else host.append(this.vote.el);
     this.place();
     setAttr(host, MOUNT_ATTR, '1');
+  }
+
+  private ownItems(target: { id: string; source: Element }): HTMLElement[] {
+    this.own = [
+      this.item('edit', () => this.ctx.actions.startEdit(target)),
+      h('li', null, this.inboxToggle(target)),
+      this.item('delete', () => this.ctx.actions.delete(target)),
+      this.item('brand affiliate', () => this.ctx.actions.postOption(target, 'brand')),
+    ];
+    for (const li of this.own) li.hidden = true;
+    return this.own;
   }
 
   private item(text: string, run: () => Promise<ActionResult>): HTMLElement {
@@ -303,6 +312,8 @@ export class CommentView {
     this.id = id;
     if (this.rowEl === null) this.rowEl = undefined;
     this.vote.update();
+    const own = this.isOwn();
+    for (const li of this.own) if (li.hidden === own) li.hidden = !own;
     // Reddit's menu element arrives after the row: keep the inbox word in step with it.
     if (this.inboxBtn && this.inboxBtn.getAttribute('aria-busy') !== 'true')
       setText(this.inboxBtn, this.inboxWord());
@@ -327,7 +338,6 @@ export class CommentView {
    */
   intact(): boolean {
     return (
-      CommentView.isOwn(this.host, this.ctx) === this.own &&
       this.vote.el.parentElement === this.host &&
       this.links.parentElement !== null &&
       (this.pts.parentElement !== null || !this.meta()?.firstElementChild)
