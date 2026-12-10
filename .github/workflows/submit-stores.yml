@@ -19,6 +19,11 @@ on:
         description: Only check the store logins; upload nothing
         type: boolean
         default: true
+      store:
+        description: Which store to submit to (resubmit to one store without touching the other's pending review)
+        type: choice
+        options: [both, firefox, chrome]
+        default: both
 
 permissions:
   contents: read
@@ -47,6 +52,8 @@ jobs:
           ls -l zips
 
       - name: Firefox Add-ons
+        # Empty on a release event: both stores.
+        if: ${{ inputs.store != 'chrome' }}
         env:
           FIREFOX_JWT_ISSUER: ${{ secrets.FIREFOX_JWT_ISSUER }}
           FIREFOX_JWT_SECRET: ${{ secrets.FIREFOX_JWT_SECRET }}
@@ -61,7 +68,7 @@ jobs:
             --firefox-extension-id 'rescue@rescue-extension'
 
       - name: Chrome Web Store
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && inputs.store != 'firefox' }}
         env:
           SERVICE_ACCOUNT_JSON: ${{ secrets.CHROME_SERVICE_ACCOUNT_JSON }}
           CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
