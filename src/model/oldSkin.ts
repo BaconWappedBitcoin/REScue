@@ -104,6 +104,16 @@ ${ROOT} .rescue-label { margin: 0 2px; padding: 0; background: transparent; colo
 }
 
 /**
+ * Reddit's comment author card. It paints itself on the page background, which the look makes
+ * pure black in dark mode, so on black it had no edge at all; it gets the panel colour and a border
+ * like the sidebar boxes. Only its own surface (a shadow part) is styled, never its insides.
+ */
+function hoverCardCss(): string {
+  const l = C.chromeLive;
+  return `${ROOT} ${l.commentHoverCard}::part(${l.commentHoverCardBody}) { background-color: var(--os-panel); color: var(--os-fg); border: 1px solid var(--os-border); border-radius: 4px; box-shadow: 0 4px 14px rgba(0, 0, 0, .35); }`;
+}
+
+/**
  * The veil: a feed post, a thread's post or a comment is unseen until REScue's rows are on it, so
  * the page never shows Reddit's own look first. A pure-CSS timer shows it anyway after three
  * seconds, so an item REScue cannot draw (or a REScue that failed) still appears in Reddit's look.
@@ -135,6 +145,7 @@ export function oldSkinCss(o: OldSkinOptions): string {
     partsCss(),
     chromeCss(),
     rescueCss(),
+    hoverCardCss(),
   ]
     .join('\n')
     .replace(/\n{2,}/g, '\n')

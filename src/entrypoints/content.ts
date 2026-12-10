@@ -5,7 +5,7 @@
  */
 import { sweepOwn, takeOver, type Instance } from '../core/instance';
 import { isTabDisabled, showDisabledNotice } from '../core/tabDisable';
-import { ensureTheme } from '../core/theme';
+import { ensureTheme, releaseTheme } from '../core/theme';
 import { BridgeClient } from '../core/bridge-client';
 import { createActionApi } from '../core/actions';
 import { createNotices } from '../core/notices';
@@ -35,7 +35,11 @@ import {
   applyEarlyCommentMedia,
   clearEarlyCommentMedia,
 } from '../modules/listings/inlineMedia/earlyStyle';
-import { applyEarlySkin, clearEarlySkin } from '../modules/appearance/oldSkin/early';
+import {
+  applyEarlySkin,
+  clearEarlySkin,
+  followSkinTheme,
+} from '../modules/appearance/oldSkin/early';
 import { SKIN_STYLE_ID } from '../modules/appearance/oldRedditSkin';
 import { applyEarlyFrontSort } from '../modules/appearance/logoLink';
 import { PING } from '../core/startupCheck';
@@ -277,6 +281,9 @@ export default defineContentScript({
         // The module's own stylesheet has taken over (or the module is off): drop the early one.
         clearEarlyCommentMedia();
         clearEarlySkin(SKIN_STYLE_ID);
+        // Light or dark held from the last page (early.ts): Night mode has had its say, so the
+        // page's own signals decide again.
+        onDispose(followSkinTheme());
         onDispose(keys.attach(window));
         onDispose(() => registry.stop());
         onDispose(() => deco.clear());
@@ -365,6 +372,7 @@ export default defineContentScript({
       } catch (err) {
         clearEarlyCommentMedia();
         clearEarlySkin(SKIN_STYLE_ID);
+        releaseTheme();
         console.error('[REScue] startup failed', err);
         notices.show('REScue failed to start; Reddit is unchanged.', { kind: 'error' });
       }

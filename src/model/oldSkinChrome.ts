@@ -34,18 +34,28 @@ export function chromeCss(): string {
     `${R} ${k.headerSearch} > div, ${R} ${k.headerSearch} > div > div { position: static !important; width: 100% !important; margin: 0 !important; }`,
     `${R} ${k.headerActions} { margin-left: 8px; padding: 0 6px; height: 34px; align-self: center; background: color-mix(in srgb, var(--os-bg) 70%, var(--os-head)); border-radius: 7px; }`,
     `${R} ${k.headerAdvertise} { display: none !important; }`,
+    // REScue's header button, in that box: a plain bold link like old Reddit's "preferences", not
+    // an outlined pill beside Reddit's borderless buttons. Reddit's own button rules (a 32px
+    // height, a 999px radius) are undone here as they are for the tab row's "show images".
+    `${R} #rescue-header-button { appearance: none; align-self: center; box-sizing: content-box; height: auto; min-height: 0; margin: 0 6px; padding: 2px 2px; border: 0; border-radius: 0; background: none; color: var(--os-link); font: bold 12px/1.3 var(--os-font); letter-spacing: normal; text-transform: none; box-shadow: none; opacity: 1; }`,
+    `${R} #rescue-header-button:hover { background: none; text-decoration: underline; }`,
+    `${R} #rescue-header-button:focus-visible { outline: 1px dotted var(--os-link); outline-offset: 1px; }`,
     // Pinned posts: old Reddit's green stickied rows in place of Reddit's highlight cards.
     `${R} ${k.highlights.carousel}[${k.highlights.shownAttr}] { display: none !important; }`,
     // Sort tabs: old Reddit's "best / hot / new / rising / controversial / top" strip.
     `${R} ${k.feedSort}[${k.tabsAttr}] { display: none !important; }`,
     `${R} .rescue-otabs { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 3px; margin: 4px 0 2px; padding: 0 0 0 4px; border-bottom: 1px solid var(--os-head-line); font: bold 12px/1.3 var(--os-font); text-transform: lowercase; }`,
-    `${R} .rescue-otab { padding: 1px 7px 0; border: 1px solid var(--os-head-line); border-bottom: 0; background: var(--os-head); color: var(--os-tag); text-decoration: none; margin-bottom: -1px; }`,
+    // Every tab is the same box whatever its element: "show images" is a <button>, which Reddit's
+    // own button rules (VERIFIED LIVE 2026-12-10, Firefox) round into a 32px pill above the line.
+    `${R} .rescue-otab { appearance: none; box-sizing: content-box; height: auto; min-height: 0; margin: 0 0 -1px; padding: 1px 7px 0; border: 1px solid var(--os-head-line); border-bottom: 0; border-radius: 0; background: var(--os-head); color: var(--os-tag); font: inherit; line-height: inherit; letter-spacing: normal; text-decoration: none; box-shadow: none; }`,
     `${R} .rescue-otab:hover { text-decoration: underline; }`,
     `${R} .rescue-otab.rescue-oon { background: var(--os-bg); color: #ff4500; border-bottom: 1px solid var(--os-bg); }`,
     `${R} .rescue-otabgap { width: 14px; }`,
     `${R} .rescue-otab.rescue-ooff { opacity: 0.45; cursor: default; text-decoration: none; }`,
     // "show images" (oldSkin/showAll.ts) ends the row like a tab, set a little apart from the sorts.
-    `${R} .rescue-otab.rescue-oshowall { margin-left: 14px; font: inherit; cursor: pointer; }`,
+    `${R} .rescue-otab.rescue-oshowall { margin-left: 14px; cursor: pointer; }`,
+    `${R} .rescue-otab.rescue-oshowall:hover { background: var(--os-head); text-decoration: underline; }`,
+    `${R} .rescue-otab.rescue-oshowall:focus-visible { outline: 1px dotted var(--os-link); outline-offset: -2px; }`,
     `${R} .rescue-otab.rescue-oshowall[aria-pressed="true"] { color: #ff4500; }`,
     // The audience-lean chip sits right after the "(domain)" it describes.
     `${R} .rescue-oline .rescue-lean-chip { margin-left: 5px; font-size: 10px; vertical-align: 2px; }`,

@@ -101,9 +101,18 @@ function pageScheme(doc: Document): ThemeName | null {
   return null;
 }
 
-/** Light or dark: the page's theme class, else its computed color-scheme, else the system's. */
+/**
+ * A theme held while the page is still starting (the Old Reddit look's early stylesheet, see
+ * modules/appearance/oldSkin/early.ts): before Reddit's stylesheets and REScue's Night mode have
+ * had their say, the page's own signals read "light", and a dark reader saw a light flash.
+ */
+const held = new WeakMap<Document, ThemeName>();
+
+/** Light or dark: the page's theme class, else a held theme, else its computed color-scheme, else the system's. */
 export function detectTheme(doc: Document = document): ThemeName {
   if (hasClass(doc, C.themeDarkClass)) return 'dark';
+  const hold = held.get(doc);
+  if (hold) return hold;
   const scheme = pageScheme(doc);
   if (scheme) return scheme;
   const prefersDark = doc.defaultView?.matchMedia?.('(prefers-color-scheme: dark)').matches;
@@ -117,6 +126,18 @@ export function applyTheme(doc: Document = document): ThemeName {
     doc.documentElement.setAttribute(THEME_ATTR, theme);
   }
   return theme;
+}
+
+/** Use `theme` until releaseTheme, unless Reddit's dark class says otherwise. */
+export function holdTheme(theme: ThemeName, doc: Document = document): ThemeName {
+  held.set(doc, theme);
+  return applyTheme(doc);
+}
+
+/** Stop holding: the page's own signals decide again. Returns the theme they give. */
+export function releaseTheme(doc: Document = document): ThemeName {
+  held.delete(doc);
+  return applyTheme(doc);
 }
 
 const watchers = new WeakMap<Document, () => void>();

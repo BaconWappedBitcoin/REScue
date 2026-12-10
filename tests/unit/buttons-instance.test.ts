@@ -146,6 +146,15 @@ describe('button helper and style', () => {
     expect(BUTTON_CSS).toContain('height: 20px');
   });
 
+  it('keeps Reddit’s comment author card above a comment lifted by focus', () => {
+    // Clicking the author's name focuses it, which lifts the comment; the card must stay on top,
+    // and beat the z-index Reddit sets inline on the card (hence !important).
+    const lift = /shreddit-comment:focus-within \{[^}]*z-index: (\d+)/.exec(BUTTON_CSS);
+    const card = /rpl-hovercard \{ --rpl-z-index-hovercard: (\d+) !important; \}/.exec(BUTTON_CSS);
+    expect(lift && card).toBeTruthy();
+    expect(Number(card![1])).toBeGreaterThan(Number(lift![1]));
+  });
+
   const lum = (hex: string): number => {
     const c = [1, 3, 5].map((i) => {
       const v = parseInt(hex.slice(i, i + 2), 16) / 255;

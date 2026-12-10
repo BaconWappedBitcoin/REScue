@@ -34,6 +34,10 @@ export const BUTTON_CSS = `
    the comment holding the focus while it is open, are lifted above the pills. No layout change. */
 :root ${C.commentActions.overflowMenu} { position: relative; z-index: 3; }
 :root ${C.comment}:focus-within { position: relative; z-index: 3; }
+/* Clicking a comment author's name focuses the link, so that comment (and every reply under it)
+   is lifted to 3 as well: the same level as Reddit's author card, which it then painted over, text
+   showing through the card (Firefox, 2026-12-10). The card is lifted one step above the lift. */
+:root ${C.chromeLive.commentHoverCard} { ${C.chromeLive.commentHoverCardZVar}: 4 !important; }
 :root .rescue-label {
   display: inline-block; box-sizing: border-box; margin: 0 3px; padding: 0 5px;
   border: 0; border-radius: 3px; background: var(--rescue-label-bg, #f0f0f1);

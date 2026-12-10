@@ -1,7 +1,8 @@
 /**
  * Old Reddit look: "show images" at the end of a feed's tab row (RES showImages' "show images"
  * button). It expands every post's media on the page, and posts loaded later as you scroll, through
- * each post's own "show image" word (post.ts); "hide images" collapses them all. It is per page:
+ * each post's own "show image" word (post.ts), with the post's text under it; a text post shows its
+ * text ("show text"). "hide images" collapses them all. It is per page:
  * another page starts with it off, as in RES.
  */
 import { C } from '../../../contracts/reddit';
@@ -35,8 +36,8 @@ function label(): void {
     button,
     'title',
     on
-      ? 'REScue: put every post’s picture, gallery and video on this page back into its thumbnail'
-      : 'REScue: show every post’s picture, gallery and video on this page full size, here in the feed',
+      ? 'REScue: put every post’s picture, gallery and video on this page back into its thumbnail, and fold every post’s text away'
+      : 'REScue: show every post’s picture, gallery and video on this page full size, here in the feed, with the post’s text under it (text posts show their text)',
   );
 }
 

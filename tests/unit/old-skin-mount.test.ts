@@ -14,6 +14,7 @@ import { HighlightRows } from '../../src/modules/appearance/oldSkin/highlights';
 import { SkinMount } from '../../src/modules/appearance/oldSkin/mount';
 import { PageName } from '../../src/modules/appearance/oldSkin/pageName';
 import { PostView } from '../../src/modules/appearance/oldSkin/post';
+import { EXPANDED, HAS_TEXT } from '../../src/model/oldSkinFeed';
 import { createActionApi } from '../../src/core/actions';
 import type { BridgeApi } from '../../src/core/types';
 import {
@@ -268,6 +269,47 @@ describe('the post’s vote column', () => {
     await vi.advanceTimersByTimeAsync(1000);
     expect(presses.slice(2)).toEqual(['up-on', 'up-off', 'down-on']);
     expect(col.getAttribute('data-vote')).toBe('down');
+    view.dispose();
+  });
+});
+
+describe('the text expando in a feed', () => {
+  const word = (host: Element): HTMLButtonElement =>
+    host.querySelector<HTMLButtonElement>('.rescue-oexpand')!;
+
+  it('offers “show text” on a text post and opens it in place', () => {
+    const { host } = feedPost();
+    const view = PostView.mount(host, ctxFor().ctx, () => THREAD)!;
+    expect(host.hasAttribute(HAS_TEXT)).toBe(true);
+    expect(word(host).hidden).toBe(false);
+    expect(word(host).textContent).toBe('show text');
+    word(host).click();
+    expect(host.hasAttribute(EXPANDED)).toBe(true);
+    expect(word(host).textContent).toBe('hide text');
+    expect(word(host).getAttribute('aria-expanded')).toBe('true');
+    word(host).click();
+    expect(host.hasAttribute(EXPANDED)).toBe(false);
+    view.dispose();
+    expect(host.hasAttribute(HAS_TEXT)).toBe(false);
+  });
+
+  it('keeps the media word on a post with a picture and text, and says the text comes too', () => {
+    const { host } = feedPost(
+      '<div slot="post-media-container"><img src="https://i.redd.it/pic.jpg"></div>',
+    );
+    const view = PostView.mount(host, ctxFor().ctx, () => THREAD)!;
+    expect(word(host).textContent).toBe('show image');
+    expect(word(host).title).toContain('image and its text');
+    expect(host.hasAttribute(HAS_TEXT)).toBe(true);
+    view.dispose();
+  });
+
+  it('offers nothing on a post with neither media nor text', () => {
+    const { host } = feedPost();
+    host.querySelector(':scope > [slot="text-body"]')!.innerHTML = '  ';
+    const view = PostView.mount(host, ctxFor().ctx, () => THREAD)!;
+    expect(word(host).hidden).toBe(true);
+    expect(host.hasAttribute(HAS_TEXT)).toBe(false);
     view.dispose();
   });
 });

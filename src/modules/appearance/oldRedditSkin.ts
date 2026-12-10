@@ -33,9 +33,13 @@ const applyFeedTabs = (options: Record<string, unknown>): void =>
   setFeedTabs(new Set(FEED_OPTIONS.filter(([o]) => options[o] === true).map(([, k]) => k)));
 import type { Ctx } from './oldSkin/shared';
 
-/** A comment link opens at the top with the post in view, as on old Reddit (option permalinkTop). */
+/**
+ * Option permalinkTop (off by default): a comment link opens at the top with the post in view, as on
+ * old Reddit. Off, Reddit scrolls down to the comment, which is what a reader following a link to
+ * one comment (from their profile or inbox) usually wants.
+ */
 function openAtTop(route: Route, options: Record<string, unknown>): void {
-  if (options.permalinkTop !== false && route.kind === 'thread' && skinApplies(route))
+  if (options.permalinkTop === true && route.kind === 'thread' && skinApplies(route))
     holdTop(route.path);
   else releaseTop();
 }
@@ -130,10 +134,10 @@ export const oldRedditSkin = defineModule({
     },
     permalinkTop: {
       type: 'boolean',
-      default: true,
+      default: false,
       title: 'Open comment links at the top',
       description:
-        'A link to one comment opens with the post in view, as on old Reddit, instead of Reddit jumping down past the post to the comment.',
+        'A link to one comment opens with the post in view, as on old Reddit, instead of Reddit scrolling down past the post to the comment. Off by default, so a link from your profile or inbox lands on the comment.',
     },
     darkBlack: {
       type: 'boolean',

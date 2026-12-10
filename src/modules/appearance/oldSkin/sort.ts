@@ -8,6 +8,7 @@ import { C } from '../../../contracts/reddit';
 import { h } from '../../../core/dom';
 import type { Route } from '../../../core/types';
 import {
+  feedOf,
   feedTabs,
   SORT_ORDER,
   sortTabs,
@@ -65,13 +66,20 @@ export class SortTabs {
       this.clear(doc);
       return;
     }
-    const tabs = dropdown ? sortTabs(route, readNativeSorts(dropdown)) : [];
+    // Without Reddit's dropdown (not drawn on some signed-in home feeds), a feed whose sorts have
+    // their own URLs (home: /best/, /hot/, ...) still gets real tabs; only News has no sorts.
+    const news = feedOf(route) === 'news';
+    const tabs = dropdown
+      ? sortTabs(route, readNativeSorts(dropdown))
+      : feeds.length && !news
+        ? sortTabs(route, [])
+        : [];
     if (!tabs.length && !feeds.length) {
       this.clear(doc);
       return;
     }
     // Reddit's News feed has no sorts: the sort words stay in place, greyed, so the row keeps its shape.
-    const unsorted = !dropdown && feeds.length ? SORT_ORDER : [];
+    const unsorted = !dropdown && feeds.length && !tabs.length ? SORT_ORDER : [];
     const sig = JSON.stringify([feeds, tabs, unsorted]);
     if (!this.nav || this.signature !== sig) {
       const next = h(

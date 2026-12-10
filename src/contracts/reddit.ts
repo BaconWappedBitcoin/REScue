@@ -605,6 +605,18 @@ export const C = {
     headerActionItems: 'reddit-header-action-items',
     userHoverCard: 'faceplate-hovercard[data-id="user-hover-card"]',
     hoverCardContent: 'div[slot="content"]',
+    /**
+     * The card a COMMENT author's name opens. VERIFIED LIVE 2026-12-10 (thread, logged out,
+     * Firefox): one shared `rpl-hovercard[trigger=manual]` per `shreddit-comment-tree` (a sibling
+     * of the comments, not inside them) whose `div[slot=content]` Reddit fills and places. Its open
+     * shadow root paints the card on `::part(body)` (`background-color:
+     * var(--rpl-hovercard-background-color)`, which is `var(--color-neutral-background)`) inside a
+     * `position: fixed` popup whose z-index is `var(--rpl-z-index-hovercard)`, set to 3 inline on
+     * the host.
+     */
+    commentHoverCard: 'rpl-hovercard',
+    commentHoverCardBody: 'body',
+    commentHoverCardZVar: '--rpl-z-index-hovercard',
     searchRoots: 'reddit-search-large, reddit-header-large form[action*="search" i]',
     /**
      * VERIFIED live 2026-10-15 (signed in, www., thread page): the box the user types into is a

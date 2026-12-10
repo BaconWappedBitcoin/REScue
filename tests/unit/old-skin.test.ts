@@ -1,6 +1,8 @@
 // The opt-in old Reddit look: which routes it covers, what its stylesheet contains for each option,
 // and that the module switches the page attribute with the route and follows its settings live.
-import { afterEach, describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { resolveOptions } from '../../src/core/settings';
 import { hint } from '../../src/core/hints';
 import type { ModuleContext, Route } from '../../src/core/types';
@@ -25,8 +27,10 @@ import {
   applyEarlySkin,
   clearEarlySkin,
   EARLY_SKIN_ID,
+  followSkinTheme,
   writeSkinMirror,
 } from '../../src/modules/appearance/oldSkin/early';
+import { releaseTheme, THEME_ATTR } from '../../src/core/theme';
 import { HighlightRows, readHighlights } from '../../src/modules/appearance/oldSkin/highlights';
 import { MARK as PROMOTED_MARK } from '../../src/modules/listings/hidePromoted/hider';
 import { hostSlot, slotPieces } from '../../src/modules/appearance/oldSkin/shared';
@@ -170,6 +174,31 @@ describe('the module', () => {
     expect(document.getElementById(SKIN_STYLE_ID)).toBeNull();
   });
 
+  it('lets Reddit scroll down to a linked comment unless “Open comment links at the top” is on', async () => {
+    const thread = {
+      kind: 'thread',
+      path: '/r/aigamedev/comments/1yhlgt5/comment/19tx6tezxw7vo/',
+      subreddit: 'aigamedev',
+    } as const;
+    const undone = async (options?: Record<string, boolean>): Promise<boolean> => {
+      const m = await bootModules([oldRedditSkin], {
+        route: thread,
+        ...(options ? { options: { oldRedditSkin: options } } : {}),
+      });
+      Object.defineProperty(window, 'scrollY', { configurable: true, value: 600 });
+      const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+      window.dispatchEvent(new Event('scroll'));
+      const held = scrollTo.mock.calls.some(([x, y]) => x === 0 && y === 0);
+      scrollTo.mockRestore();
+      Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
+      m.dispose();
+      return held;
+    };
+    expect(resolveOptions(oldRedditSkin, { modules: {} } as never).permalinkTop).toBe(false);
+    expect(await undone()).toBe(false);
+    expect(await undone({ permalinkTop: true })).toBe(true);
+  });
+
   it('does not touch a page it does not cover', async () => {
     const m = await bootModules([oldRedditSkin], { route: { kind: 'other', path: '/settings' } });
     expect(html.hasAttribute(SKIN_ATTR)).toBe(false);
@@ -304,6 +333,40 @@ describe('the look from the first paint', () => {
     expect(document.documentElement.hasAttribute(SKIN_ATTR)).toBe(false);
   });
 
+  it('paints a dark reader dark from the start, until the modules have started', async () => {
+    const html = document.documentElement;
+    writeSkinMirror(opts);
+    html.classList.add('theme-dark');
+    const stop = followSkinTheme(); // the module ran on the last page, in dark mode
+    expect(localStorage.getItem('rescue:oldSkinTheme')).toBe('dark');
+    stop();
+    // Next page, document_start: Reddit has not said "dark" yet.
+    html.classList.remove('theme-dark');
+    html.removeAttribute(THEME_ATTR);
+    expect(applyEarlySkin('https://www.reddit.com/r/science/comments/abc/x/')).toBe(true);
+    expect(html.getAttribute(THEME_ATTR)).toBe('dark');
+    // Modules started and the page really is light now: the page decides, and that is remembered.
+    const stop2 = followSkinTheme();
+    expect(html.getAttribute(THEME_ATTR)).toBe('light');
+    expect(localStorage.getItem('rescue:oldSkinTheme')).toBe('light');
+    // Reddit's own switch later: remembered for the next page.
+    html.classList.add('theme-dark');
+    await new Promise((r) => setTimeout(r, 0));
+    expect(localStorage.getItem('rescue:oldSkinTheme')).toBe('dark');
+    stop2();
+    html.classList.remove('theme-dark');
+    releaseTheme();
+  });
+
+  it('remembers no theme while the look is off', () => {
+    writeSkinMirror(opts);
+    followSkinTheme()();
+    writeSkinMirror(null);
+    expect(localStorage.getItem('rescue:oldSkinTheme')).toBeNull();
+    followSkinTheme()();
+    expect(localStorage.getItem('rescue:oldSkinTheme')).toBeNull();
+  });
+
   it('forgets the copy when the skin is off', () => {
     writeSkinMirror(opts);
     writeSkinMirror(null);
@@ -315,6 +378,22 @@ describe('the look from the first paint', () => {
     expect(css).toMatch(
       /:not\(\[data-rescue-ov\]\)[^{]*\{ visibility: hidden; animation: rescue-os-reveal 0s linear 3000ms forwards; \}/,
     );
+  });
+});
+
+describe('a post’s text in the expando', () => {
+  it('puts the text under the title on a text post, under the media on a post with both', () => {
+    const css = oldSkinCss(DEFAULTS);
+    const T = '[data-rescue-oexp][data-rescue-otext]';
+    // Text only: the text fills the second row, so nothing of Reddit's can be placed in it.
+    const rule = css.split('\n').find((l) => l.includes(`${T} > [slot="text-body"], `))!;
+    expect(rule).toContain('{ display: block !important; grid-area: 2 / 1 / 3 / -1;');
+    // Media and text: three rows shown, the parking moves to the fourth.
+    expect(css).toContain(`${T}:has(> div[slot="post-media-container"]) { grid-template-rows: auto auto auto 0px; }`);
+    expect(css).toMatch(/\[slot="text-body"\][^{]*\{ grid-area: 3 \/ 1 \/ 4 \/ -1; \}/);
+    expect(css).toMatch(/\{ grid-area: 4 \/ 1; \}/);
+    // Reddit's few-line clamp on the feed card is undone.
+    expect(css).toMatch(/\[slot="text-body"\] \*[^{]*\{ max-height: none !important; -webkit-line-clamp: none !important;/);
   });
 });
 
@@ -445,5 +524,51 @@ describe('galleries in feeds', () => {
     expect(css).toMatch(
       /:has\(> div\[slot="post-media-container"\] gallery-carousel\) > \.rescue-oth \{ display: block !important/,
     );
+  });
+});
+
+describe('Reddit’s comment author card', () => {
+  // The card as Reddit draws it on a thread (VERIFIED LIVE 2026-12-10): one shared rpl-hovercard,
+  // a sibling of the comments in the comment tree, filled with the user card partial.
+  const cardHtml = readFileSync(
+    resolve(__dirname, '../fixtures/hovercards/user-spez.html'),
+    'utf8',
+  ).replace(/<script[\s\S]*?<\/script>/g, '');
+  const page = `<shreddit-app><div id="main-content"><shreddit-comment-tree id="comment-tree">
+    <rpl-hovercard trigger="manual" style="--rpl-z-index-hovercard: 3"><div slot="content">${cardHtml}</div></rpl-hovercard>
+    <shreddit-comment data-rescue-ov><details><summary><div slot="commentMeta"><a href="/user/spez/">spez</a></div></summary>
+      <div class="grid"><div slot="comment"><p>text</p></div></div></details></shreddit-comment>
+  </shreddit-comment-tree></div></shreddit-app>`;
+
+  it('gets an edge on the page background, through its own surface only', () => {
+    const css = oldSkinCss(DEFAULTS);
+    const rule = /rpl-hovercard::part\(body\) \{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(rule).toContain('background-color: var(--os-panel)');
+    expect(rule).toContain('border: 1px solid var(--os-border)');
+  });
+
+  it('is never reached by a rule of the look, so its own layout and type are kept', () => {
+    html.setAttribute(SKIN_ATTR, 'old');
+    document.body.innerHTML = page;
+    const card = document.querySelector('rpl-hovercard')!;
+    expect(card.querySelector('[data-testid="user-hover-card"]')).toBeTruthy();
+    const heads = [...oldSkinCss(DEFAULTS).matchAll(/([^{}]+){/g)]
+      .map((m) => m[1]!.trim())
+      .filter((h) => !h.startsWith('@') && !/^(?:from|to|\d+%)$/.test(h));
+    let checked = 0;
+    for (const head of heads) {
+      // Pseudo-elements and parts are not elements; the element before them is what is matched.
+      const sel = head.replace(/::?(?:before|after|part\([^)]*\)|placeholder)/g, '');
+      let hits: Element[];
+      try {
+        hits = [...document.querySelectorAll(sel)];
+      } catch {
+        continue; // a selector jsdom cannot read
+      }
+      checked++;
+      const inside = hits.filter((e) => card !== e && card.contains(e));
+      expect(inside.map((e) => e.outerHTML.slice(0, 80)), head).toEqual([]);
+    }
+    expect(checked).toBeGreaterThan(50);
   });
 });
