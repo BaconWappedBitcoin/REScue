@@ -381,22 +381,6 @@ describe('the look from the first paint', () => {
   });
 });
 
-describe('a post’s text in the expando', () => {
-  it('puts the text under the title on a text post, under the media on a post with both', () => {
-    const css = oldSkinCss(DEFAULTS);
-    const T = '[data-rescue-oexp][data-rescue-otext]';
-    // Text only: the text fills the second row, so nothing of Reddit's can be placed in it.
-    const rule = css.split('\n').find((l) => l.includes(`${T} > [slot="text-body"], `))!;
-    expect(rule).toContain('{ display: block !important; grid-area: 2 / 1 / 3 / -1;');
-    // Media and text: three rows shown, the parking moves to the fourth.
-    expect(css).toContain(`${T}:has(> div[slot="post-media-container"]) { grid-template-rows: auto auto auto 0px; }`);
-    expect(css).toMatch(/\[slot="text-body"\][^{]*\{ grid-area: 3 \/ 1 \/ 4 \/ -1; \}/);
-    expect(css).toMatch(/\{ grid-area: 4 \/ 1; \}/);
-    // Reddit's few-line clamp on the feed card is undone.
-    expect(css).toMatch(/\[slot="text-body"\] \*[^{]*\{ max-height: none !important; -webkit-line-clamp: none !important;/);
-  });
-});
-
 describe('videos in feeds', () => {
   it('hides Reddit’s player in feeds only, so it never autoplays, and shows its poster instead', () => {
     const css = oldSkinCss(DEFAULTS);
@@ -567,7 +551,10 @@ describe('Reddit’s comment author card', () => {
       }
       checked++;
       const inside = hits.filter((e) => card !== e && card.contains(e));
-      expect(inside.map((e) => e.outerHTML.slice(0, 80)), head).toEqual([]);
+      expect(
+        inside.map((e) => e.outerHTML.slice(0, 80)),
+        head,
+      ).toEqual([]);
     }
     expect(checked).toBeGreaterThan(50);
   });

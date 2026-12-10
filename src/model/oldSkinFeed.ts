@@ -19,8 +19,6 @@ import { ROOT, scoped, thumbPx, type OldSkinOptions } from './oldSkinBase';
 const PROMOTED_MARK = 'data-rescue-promoted';
 /** A feed post whose media the reader expanded with "show image" (oldSkin/post.ts). */
 export const EXPANDED = 'data-rescue-oexp';
-/** A feed post with text of its own (Reddit's text body is not empty), set by oldSkin/post.ts. */
-export const HAS_TEXT = 'data-rescue-otext';
 
 export function feedCss(o: OldSkinOptions): string {
   const k = C.skin;
@@ -96,7 +94,6 @@ export function feedCss(o: OldSkinOptions): string {
     `${P}[${EXPANDED}] > :not(.rescue-ovote, .rescue-oth, .rescue-obody, ${C.mediaContainer}), ${P}[${EXPANDED}] > ${k.wrapA} > :not(${k.wrapAThumb}) { grid-area: 3 / 1; }`,
     `${P}[${EXPANDED}]:has(> ${C.mediaContainer}) > ${C.mediaContainer} { display: block !important; grid-area: 2 / 1 / 3 / -1; zoom: 1; width: auto; max-width: min(720px, calc(100% - ${indent}px)); height: auto; overflow: visible; margin: 4px 0 10px ${indent}px !important; }`,
     `${P}[${EXPANDED}][${EXPANDED}] ${k.videoPlayer} { display: block !important; }`,
-    ...expandedTextCss(P, A, indent),
     // Reddit's credit bar stays alive (its overflow menu is how save / hide / report are pressed) but unseen.
     `${P} ${s.credit} { position: absolute !important; left: 0; top: 0; width: 1px; height: 1px; margin: 0 !important; padding: 0 !important; clip-path: inset(50%); pointer-events: none; }`,
     // Reddit's full-card link only serves the "comments" word's passed-through click.
@@ -118,31 +115,6 @@ export function feedCss(o: OldSkinOptions): string {
     `${P} .rescue-oad { margin-left: 4px; padding: 0 3px; border: 1px solid var(--os-border); color: var(--os-meta); font-size: 9px; text-transform: lowercase; }`,
   ];
   return rules.join('\n');
-}
-
-/**
- * The post's text in the expando (RES's selftext expando): Reddit's own text body, which the row
- * otherwise parks, comes back in an old-Reddit box under the title, or under the expanded media
- * when the post has both. Every row the expanded grid shows must be filled across, or the sealed
- * pieces of Reddit's shadow root would be auto-placed into the gap: so a text-only post puts its
- * text in the second row, and a post with media and text grows a third and parks in the fourth.
- */
-function expandedTextCss(P: string, A: string, indent: number): string[] {
-  const k = C.skin;
-  const tb = k.postSlots.textBody;
-  const media = C.mediaContainer;
-  const T = `${P}[${EXPANDED}][${HAS_TEXT}]`;
-  const both = `${T}:has(> ${media})`;
-  const text = (root: string, under = ''): string =>
-    `${root} > ${tb}${under}, ${root} > ${k.wrapA} > ${tb}${under}`;
-  return [
-    `${both} { grid-template-rows: auto auto auto 0px; }`,
-    `${both} > :not(.rescue-ovote, .rescue-oth, .rescue-obody, ${media}, ${tb}), ${both} > ${k.wrapA} > :not(${k.wrapAThumb}, ${tb}) { grid-area: 4 / 1; }`,
-    `${text(T)} { display: block !important; grid-area: 2 / 1 / 3 / -1; box-sizing: border-box; max-width: min(60em, calc(100% - ${indent}px)); height: auto !important; max-height: none !important; overflow: visible !important; margin: 4px 0 10px ${indent}px !important; padding: 5px 10px !important; border: 1px solid var(--os-tag); border-radius: 7px; background: var(--os-panel); color: var(--os-fg); font: 14px/1.5 var(--os-font); text-decoration: none; cursor: auto; pointer-events: auto; }`,
-    `${text(both)} { grid-area: 3 / 1 / 4 / -1; }`,
-    // Reddit's feed card clips the text to a few lines (a line clamp, a height cap, a fade): undone.
-    `${text(T, ' *')} { max-height: none !important; -webkit-line-clamp: none !important; line-clamp: none !important; mask-image: none !important; -webkit-mask-image: none !important; }`,
-  ];
 }
 
 export function searchCss(o: OldSkinOptions): string {

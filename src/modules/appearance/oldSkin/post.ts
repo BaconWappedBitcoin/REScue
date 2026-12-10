@@ -21,7 +21,7 @@ import { C } from '../../../contracts/reddit';
 import { h, ownQueryAll } from '../../../core/dom';
 import { parsePost } from '../../../model/post';
 import { agoText, commentsText, domainText } from '../../../model/oldSkinText';
-import { EXPANDED, HAS_TEXT } from '../../../model/oldSkinFeed';
+import { EXPANDED } from '../../../model/oldSkinFeed';
 import { showAllOn } from './showAll';
 import type { Post } from '../../../model/types';
 import type { ActionResult } from '../../../core/actions';
@@ -64,10 +64,7 @@ export class PostView {
   private readonly save: HTMLButtonElement;
   private readonly source: HTMLButtonElement;
   private readonly thumb: HTMLElement;
-  /**
-   * RES's expando: shows Reddit's own media full size under the row, and the post's text under
-   * that (feeds only). A text post with no media gets it too, as "show text".
-   */
+  /** RES's expando: shows Reddit's own media full size under the row (feeds only). */
   private readonly expand: HTMLButtonElement;
   /** Edit, delete, spoiler, nsfw, brand affiliate and reply notifications: your own posts only. */
   private readonly ownItems: HTMLElement[];
@@ -335,32 +332,23 @@ export class PostView {
     this.render();
   }
 
-  /**
-   * "show image" / "hide image" (or gallery, video) on a feed post that has media of its own, and
-   * "show text" / "hide text" on one that has only text. Expanded, the media comes first and the
-   * post's text (Reddit's own text body) under it.
-   */
+  /** "show image" / "hide image" (or gallery, video) on a feed post that has media of its own. */
   private updateExpand(video: boolean, gallery: boolean): void {
-    const feed = !!this.host.closest(C.feed);
-    const media = feed && !!this.host.querySelector(`:scope > ${C.mediaContainer}`);
-    const text = feed && this.hasText();
-    setAttr(this.host, HAS_TEXT, text ? '' : null);
-    this.expand.hidden = !media && !text;
-    if (this.expand.hidden) return setAttr(this.host, EXPANDED, null);
+    const media =
+      !!this.host.closest(C.feed) && !!this.host.querySelector(`:scope > ${C.mediaContainer}`);
+    this.expand.hidden = !media;
+    if (!media) return setAttr(this.host, EXPANDED, null);
     if (!this.autoExpanded && showAllOn()) setAttr(this.host, EXPANDED, '');
     this.autoExpanded = true;
     const open = this.host.hasAttribute(EXPANDED);
-    const kind = !media ? 'text' : video ? 'video' : gallery ? 'gallery' : 'image';
+    const kind = video ? 'video' : gallery ? 'gallery' : 'image';
     setText(this.expand, `${open ? 'hide' : 'show'} ${kind}`);
     setAttr(this.expand, 'aria-expanded', String(open));
-    const what = !media ? 'text' : text ? `${kind} and its text` : `${kind}, full size`;
-    setAttr(this.expand, 'title', `REScue: ${open ? 'hide' : 'show'} this post's ${what} here`);
-  }
-
-  /** Reddit's own text body for this post, with some text in it. */
-  private hasText(): boolean {
-    const body = ownQueryAll(this.host, C.postBody, C.post)[0];
-    return !!body && (body.textContent ?? '').trim() !== '';
+    setAttr(
+      this.expand,
+      'title',
+      `REScue: ${open ? 'hide' : 'show'} this post's ${kind} here, full size`,
+    );
   }
 
   /**
@@ -398,7 +386,6 @@ export class PostView {
     this.body.remove();
     this.thumb.remove();
     this.host.removeAttribute(MOUNT_ATTR);
-    this.host.removeAttribute(HAS_TEXT);
   }
 
   /** Is everything still attached (Reddit may have re-rendered the post's children)? */
