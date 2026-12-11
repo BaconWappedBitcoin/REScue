@@ -511,6 +511,14 @@ export const C = {
       thumbnail: '[slot="thumbnail"]',
       flair: '[slot="post-flair"]',
       textBody: '[slot="text-body"]',
+      /**
+       * The post's text inside its text body. VERIFIED LIVE 2026-12-11 (feed, logged out, Firefox):
+       * `shreddit-post-text-body[slot=text-body] > a[slot=text-body] > div > div.md` with
+       * `property="schema:articleBody"`, holding the whole text (clamped to a few lines by CSS).
+       * The text body is drawn inside a sealed box of the post's shadow root (with the title), so
+       * it can never be placed on the post's grid itself.
+       */
+      textContent: '[property="schema:articleBody"]',
       header: '[slot="ssr-post-content-header"]',
       related: '[slot="related-community-recommendation"]',
     },

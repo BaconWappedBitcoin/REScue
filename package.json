@@ -5,13 +5,13 @@
   "private": true,
   "type": "module",
   "license": "GPL-3.0-or-later",
-  "homepage": "https://github.com/ionflarelabs/REScue#readme",
+  "homepage": "https://github.com/BaconWappedBitcoin/REScue#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ionflarelabs/REScue.git"
+    "url": "git+https://github.com/BaconWappedBitcoin/REScue.git"
   },
   "bugs": {
-    "url": "https://github.com/ionflarelabs/REScue/issues"
+    "url": "https://github.com/BaconWappedBitcoin/REScue/issues"
   },
   "engines": {
     "node": ">=22"

@@ -21,7 +21,7 @@ import { C } from '../../../contracts/reddit';
 import { h, ownQueryAll } from '../../../core/dom';
 import { parsePost } from '../../../model/post';
 import { agoText, commentsText, domainText } from '../../../model/oldSkinText';
-import { EXPANDED } from '../../../model/oldSkinFeed';
+import { EXPANDED, HAS_TEXT, TEXT_BOX } from '../../../model/oldSkinFeed';
 import { showAllOn } from './showAll';
 import type { Post } from '../../../model/types';
 import type { ActionResult } from '../../../core/actions';
@@ -64,12 +64,19 @@ export class PostView {
   private readonly save: HTMLButtonElement;
   private readonly source: HTMLButtonElement;
   private readonly thumb: HTMLElement;
-  /** RES's expando: shows Reddit's own media full size under the row (feeds only). */
+  /**
+   * RES's expando: shows Reddit's own media full size under the row, and the post's text under
+   * that (feeds only). A text post with no media gets it too, as "show text".
+   */
   private readonly expand: HTMLButtonElement;
   /** Edit, delete, spoiler, nsfw, brand affiliate and reply notifications: your own posts only. */
   private readonly ownItems: HTMLElement[];
   /** "show images" (showAll.ts) was on when this post first offered its media: expanded once. */
   private autoExpanded = false;
+  /** REScue's copy of the post's text while the post is expanded (Reddit's own cannot be placed). */
+  private textBox: HTMLElement | null = null;
+  /** The text the box was copied from, so a changed text is copied again. */
+  private textFrom = '';
   private saved = false;
   private post: Post | null = null;
 
@@ -332,23 +339,62 @@ export class PostView {
     this.render();
   }
 
-  /** "show image" / "hide image" (or gallery, video) on a feed post that has media of its own. */
+  /**
+   * "show image" / "hide image" (or gallery, video) on a feed post that has media of its own, and
+   * "show text" / "hide text" on one that has only text. Expanded, the media comes first and the
+   * post's text (Reddit's own text body) under it.
+   */
   private updateExpand(video: boolean, gallery: boolean): void {
-    const media =
-      !!this.host.closest(C.feed) && !!this.host.querySelector(`:scope > ${C.mediaContainer}`);
-    this.expand.hidden = !media;
-    if (!media) return setAttr(this.host, EXPANDED, null);
+    const feed = !!this.host.closest(C.feed);
+    const media = feed && !!this.host.querySelector(`:scope > ${C.mediaContainer}`);
+    const text = feed && this.hasText();
+    setAttr(this.host, HAS_TEXT, text ? '' : null);
+    this.expand.hidden = !media && !text;
+    if (this.expand.hidden) return setAttr(this.host, EXPANDED, null);
     if (!this.autoExpanded && showAllOn()) setAttr(this.host, EXPANDED, '');
     this.autoExpanded = true;
     const open = this.host.hasAttribute(EXPANDED);
-    const kind = video ? 'video' : gallery ? 'gallery' : 'image';
+    const kind = !media ? 'text' : video ? 'video' : gallery ? 'gallery' : 'image';
     setText(this.expand, `${open ? 'hide' : 'show'} ${kind}`);
     setAttr(this.expand, 'aria-expanded', String(open));
-    setAttr(
-      this.expand,
-      'title',
-      `REScue: ${open ? 'hide' : 'show'} this post's ${kind} here, full size`,
-    );
+    const what = !media ? 'text' : text ? `${kind} and its text` : `${kind}, full size`;
+    setAttr(this.expand, 'title', `REScue: ${open ? 'hide' : 'show'} this post's ${what} here`);
+    this.syncText(open && text);
+  }
+
+  /**
+   * The expanded post's text, in a box of REScue's own: a copy of Reddit's text (its nodes cloned,
+   * never parsed from a string), since Reddit draws its own text body in a sealed box with the title.
+   */
+  private syncText(show: boolean): void {
+    const body = show ? ownQueryAll(this.host, C.postBody, C.post)[0] : undefined;
+    if (!body) {
+      this.textBox?.remove();
+      this.textBox = null;
+      this.textFrom = '';
+      return;
+    }
+    const from = body.querySelector(C.skin.postSlots.textContent) ?? body;
+    const sig = (from.textContent ?? '').trim();
+    if (!this.textBox || sig !== this.textFrom) {
+      const box = h('div', { class: TEXT_BOX });
+      for (const n of from.childNodes) box.append(n.cloneNode(true));
+      for (const e of box.querySelectorAll('[id], script, style')) {
+        if (e.localName === 'script' || e.localName === 'style') e.remove();
+        else e.removeAttribute('id');
+      }
+      this.textBox?.replaceWith(box);
+      this.textBox = box;
+      this.textFrom = sig;
+    }
+    if (this.textBox.parentElement !== this.host) this.host.append(this.textBox);
+    slotPieces(this.host, [this.textBox]);
+  }
+
+  /** Reddit's own text body for this post, with some text in it. */
+  private hasText(): boolean {
+    const body = ownQueryAll(this.host, C.postBody, C.post)[0];
+    return !!body && (body.textContent ?? '').trim() !== '';
   }
 
   /**
@@ -386,6 +432,9 @@ export class PostView {
     this.body.remove();
     this.thumb.remove();
     this.host.removeAttribute(MOUNT_ATTR);
+    this.host.removeAttribute(HAS_TEXT);
+    this.textBox?.remove();
+    this.textBox = null;
   }
 
   /** Is everything still attached (Reddit may have re-rendered the post's children)? */
@@ -393,16 +442,27 @@ export class PostView {
     return (
       this.body.parentElement === this.host &&
       this.vote.el.parentElement === this.host &&
-      this.thumb.parentElement === this.host
+      this.thumb.parentElement === this.host &&
+      (!this.textBox || this.textBox.parentElement === this.host)
     );
   }
 
   /** Put the pieces back after Reddit's re-render threw them away. */
   repair(): void {
-    for (const n of [this.vote.el, this.thumb, this.body]) {
+    for (const n of [
+      this.vote.el,
+      this.thumb,
+      this.body,
+      ...(this.textBox ? [this.textBox] : []),
+    ]) {
       if (n.parentElement !== this.host) this.host.append(n);
     }
-    slotPieces(this.host, [this.vote.el, this.thumb, this.body]);
+    slotPieces(this.host, [
+      this.vote.el,
+      this.thumb,
+      this.body,
+      ...(this.textBox ? [this.textBox] : []),
+    ]);
     setAttr(this.host, MOUNT_ATTR, '1');
   }
 }

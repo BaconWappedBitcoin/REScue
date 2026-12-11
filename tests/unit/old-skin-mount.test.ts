@@ -14,6 +14,7 @@ import { HighlightRows } from '../../src/modules/appearance/oldSkin/highlights';
 import { SkinMount } from '../../src/modules/appearance/oldSkin/mount';
 import { PageName } from '../../src/modules/appearance/oldSkin/pageName';
 import { PostView } from '../../src/modules/appearance/oldSkin/post';
+import { EXPANDED, HAS_TEXT, TEXT_BOX } from '../../src/model/oldSkinFeed';
 import { createActionApi } from '../../src/core/actions';
 import type { BridgeApi } from '../../src/core/types';
 import {
@@ -268,6 +269,72 @@ describe('the post’s vote column', () => {
     await vi.advanceTimersByTimeAsync(1000);
     expect(presses.slice(2)).toEqual(['up-on', 'up-off', 'down-on']);
     expect(col.getAttribute('data-vote')).toBe('down');
+    view.dispose();
+  });
+});
+
+describe('the text expando in a feed', () => {
+  const word = (host: Element): HTMLButtonElement =>
+    host.querySelector<HTMLButtonElement>('.rescue-oexpand')!;
+
+  it('offers “show text” on a text post and opens it in place', () => {
+    const { host } = feedPost();
+    const view = PostView.mount(host, ctxFor().ctx, () => THREAD)!;
+    expect(host.hasAttribute(HAS_TEXT)).toBe(true);
+    expect(word(host).hidden).toBe(false);
+    expect(word(host).textContent).toBe('show text');
+    word(host).click();
+    expect(host.hasAttribute(EXPANDED)).toBe(true);
+    expect(word(host).textContent).toBe('hide text');
+    expect(word(host).getAttribute('aria-expanded')).toBe('true');
+    word(host).click();
+    expect(host.hasAttribute(EXPANDED)).toBe(false);
+    view.dispose();
+    expect(host.hasAttribute(HAS_TEXT)).toBe(false);
+  });
+
+  it('shows a copy of the text in a box of its own, since Reddit draws its own in a sealed box', () => {
+    const { host } = feedPost();
+    // As Reddit draws it (live 2026-12-11): the whole text in a clamped div.md inside the text body
+    // (Reddit's wrapper there is a link to the post; a span here, as the parser would split nested links).
+    host.querySelector(':scope > [slot="text-body"]')!.innerHTML =
+      '<span slot="text-body"><div><div id="t3_1-post-rtjson-content" class="md line-clamp-3" property="schema:articleBody"><p>First <a href="https://example.com/">link</a></p><p id="x">Second</p></div></div></span>';
+    const view = PostView.mount(host, ctxFor().ctx, () => THREAD)!;
+    expect(host.querySelector(`:scope > .${TEXT_BOX}`)).toBeNull();
+    word(host).click();
+    const box = host.querySelector(`:scope > .${TEXT_BOX}`)!;
+    expect(box.textContent).toBe('First linkSecond');
+    // Only the text: not Reddit's clamped wrapper or its link to the post, and no doubled ids.
+    expect([...box.children].map((c) => c.localName)).toEqual(['p', 'p']);
+    expect(box.querySelector('[id], .md')).toBeNull();
+    expect(box.querySelector('a')!.getAttribute('href')).toBe('https://example.com/');
+    // Reddit's own text is left where it is.
+    expect(host.querySelector('#t3_1-post-rtjson-content')!.textContent).toBe('First linkSecond');
+    word(host).click();
+    expect(host.querySelector(`.${TEXT_BOX}`)).toBeNull();
+    word(host).click();
+    expect(host.querySelector(`:scope > .${TEXT_BOX}`)!.textContent).toBe('First linkSecond');
+    view.dispose();
+    expect(host.querySelector(`.${TEXT_BOX}`)).toBeNull();
+  });
+
+  it('keeps the media word on a post with a picture and text, and says the text comes too', () => {
+    const { host } = feedPost(
+      '<div slot="post-media-container"><img src="https://i.redd.it/pic.jpg"></div>',
+    );
+    const view = PostView.mount(host, ctxFor().ctx, () => THREAD)!;
+    expect(word(host).textContent).toBe('show image');
+    expect(word(host).title).toContain('image and its text');
+    expect(host.hasAttribute(HAS_TEXT)).toBe(true);
+    view.dispose();
+  });
+
+  it('offers nothing on a post with neither media nor text', () => {
+    const { host } = feedPost();
+    host.querySelector(':scope > [slot="text-body"]')!.innerHTML = '  ';
+    const view = PostView.mount(host, ctxFor().ctx, () => THREAD)!;
+    expect(word(host).hidden).toBe(true);
+    expect(host.hasAttribute(HAS_TEXT)).toBe(false);
     view.dispose();
   });
 });

@@ -11,7 +11,7 @@ import { compareVersions, newFeatureTips, randomTip, updateKind } from './update
 import privacyText from '../../../PRIVACY.md?raw';
 
 /** Where the source, license and issue tracker live. */
-export const REPO_URL = 'https://github.com/ionflarelabs/REScue';
+export const REPO_URL = 'https://github.com/BaconWappedBitcoin/REScue';
 export const SUBREDDIT_URL = 'https://www.reddit.com/r/REScueOfficial/';
 /** The maintainer's donation addresses (Bitcoin bech32 and Ethereum EIP-55 checksums verified 2026-10-22). */
 export const DONATE_BITCOIN = 'bc1que3qguxlvg0gkp4yqn6dju82rvqq5rmdaylj27';

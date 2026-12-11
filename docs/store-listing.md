@@ -144,6 +144,6 @@ that is not marked working (✓) there.
   keyboard help, Reddit's own layout with REScue), taken signed out with names de-identified.
   Chrome takes up to five; AMO accepts the same files.
 - The privacy policy published at a URL:
-  https://github.com/ionflarelabs/REScue/blob/main/PRIVACY.md once the repository is public.
+  https://github.com/BaconWappedBitcoin/REScue/blob/main/PRIVACY.md once the repository is public.
 - Developer accounts: the Chrome Web Store (one-time registration fee) and addons.mozilla.org
   (free), both created by the owner.
