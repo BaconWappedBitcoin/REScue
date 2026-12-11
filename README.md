@@ -111,13 +111,13 @@ Screenshots are taken signed out, and other people's usernames are replaced with
 - **Firefox or LibreWolf:** [REScue for Reddit on Firefox Add-ons](https://addons.mozilla.org/addon/rescue-reddit/).
 
 **From a release:** download `rescue-<version>-chrome.zip` from
-[Releases](https://github.com/BaconWappedBitcoin/REScue/releases), unzip it, and load the folder
+[Releases](https://github.com/ionflarelabs/REScue/releases), unzip it, and load the folder
 in Chrome as described below.
 
 **From source** (Node 22 or newer):
 
 ```bash
-git clone https://github.com/BaconWappedBitcoin/REScue.git
+git clone https://github.com/ionflarelabs/REScue.git
 cd REScue
 npm ci
 npm run build            # Chrome:  .output/chrome-mv3/
@@ -227,7 +227,7 @@ matrix are in [`specs/001-rescue-foundation/`](specs/001-rescue-foundation/).
 News, questions and discussion: [r/REScueOfficial](https://www.reddit.com/r/REScueOfficial/), the official
 subreddit.
 
-Bug reports are welcome: open an [issue](https://github.com/BaconWappedBitcoin/REScue/issues).
+Bug reports are welcome: open an [issue](https://github.com/ionflarelabs/REScue/issues).
 Please include your browser, the page address, and what you expected to happen. The settings
 console's _Troubleshooter_ can copy a diagnostics report for you.
 

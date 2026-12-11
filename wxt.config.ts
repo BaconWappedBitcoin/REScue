@@ -37,7 +37,7 @@ export default defineConfig({
     name: 'REScue for Reddit',
     short_name: 'REScue',
     description: 'Reddit Enhancement Suite features for modern Reddit and sh.reddit.com.',
-    homepage_url: 'https://github.com/BaconWappedBitcoin/REScue',
+    homepage_url: 'https://github.com/ionflarelabs/REScue',
     // Firefox does not accept declarativeNetRequest as an optional permission. There REScue holds
     // declarativeNetRequestWithHostAccess (no install warning), which can only act on hosts the
     // user also granted, and *.redd.it stays optional: blocking is still opt-in.
