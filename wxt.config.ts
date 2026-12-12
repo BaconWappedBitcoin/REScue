@@ -1,3 +1,4 @@
+import { existsSync, realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig } from 'wxt';
 import preact from '@preact/preset-vite';
@@ -8,7 +9,31 @@ import { CLOUD_PROVIDER_ORIGINS } from './src/contracts/cloud';
 export const REDDIT_MATCHES = ['*://www.reddit.com/*', '*://reddit.com/*', '*://sh.reddit.com/*'];
 export const REDDIT_EXCLUDES = ['*://*.reddit.com/media*'];
 
+/**
+ * `dir` with every link resolved, spelled with a drive letter where one maps the network share:
+ * module imports do not resolve from a bare \\server\share path, so a resolved
+ * \\server\share\a\b becomes T:\a\b again (T: being the drive mapped to \\server\share).
+ */
+function realRoot(dir: string): string {
+  const real = realpathSync.native(dir);
+  if (!real.startsWith('\\\\')) return real;
+  for (let c = 65; c <= 90; c++) {
+    const drive = `${String.fromCharCode(c)}:\\`;
+    if (!existsSync(drive)) continue;
+    const share = realpathSync.native(drive).replace(/\\$/, '');
+    if (share.startsWith('\\\\') && real.toLowerCase().startsWith(`${share.toLowerCase()}\\`)) {
+      return drive + real.slice(share.length + 1);
+    }
+  }
+  return real;
+}
+
 export default defineConfig({
+  // The project's real location. The repo may be opened through a link (T:\git\REScue is a link on
+  // the file share to wicklight\repo\git\REScue); the bundler resolves some paths through the link
+  // and others not, which breaks the HTML entrypoints ("fileName ... must be ... neither absolute
+  // nor relative paths"). Building from the real location keeps every path on one side.
+  root: realRoot(process.cwd()),
   srcDir: 'src',
   // WXT_OUT_DIR builds elsewhere, e.g. on local disk when the repo is on a network share.
   outDir: process.env.WXT_OUT_DIR ?? '.output',

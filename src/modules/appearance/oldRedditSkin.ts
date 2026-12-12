@@ -21,6 +21,7 @@ import type { Route } from '../../core/types';
 import { removeStyle, setStyle } from './injectedStyle';
 import { writeSkinMirror } from './oldSkin/early';
 import { SkinMount } from './oldSkin/mount';
+import { watchEmptyBoxes } from './oldSkin/emptyBoxes';
 import { setFeedTabs } from './oldSkin/sort';
 import { holdTop, releaseTop } from './oldSkin/permalinkTop';
 import type { FeedKey } from '../../model/oldSkinText';
@@ -155,6 +156,7 @@ export const oldRedditSkin = defineModule({
     applySkinAttribute(ctx.route);
     syncMount(ctx as unknown as Ctx, ctx.route);
     openAtTop(ctx.route, ctx.options);
+    watchEmptyBoxes(true);
   },
 
   onItems(batch) {
@@ -178,6 +180,7 @@ export const oldRedditSkin = defineModule({
 
   dispose() {
     releaseTop();
+    watchEmptyBoxes(false);
     // Off (or replaced by a newer REScue, which writes it again): no early look on the next load.
     writeSkinMirror(null);
     mount?.stop();

@@ -75,6 +75,8 @@ export function chromeCss(): string {
     `${R}:has(#rescue-subreddit-bar) body { padding-top: ${BAR_HEIGHT}px; }`,
     // The right sidebar: Reddit's own content in old Reddit's boxes and small type.
     `${R} ${k.sidebarBox} { border: 1px solid var(--os-border) !important; background: var(--os-panel) !important; border-radius: 0 !important; padding: 6px 8px !important; margin-bottom: 8px !important; }`,
+    // A box with nothing visible inside (marked by oldSkin/emptyBoxes.ts) would be an empty bar.
+    `${R} ${k.sidebarBox}[data-rescue-empty-box] { display: none !important; }`,
     `${R} ${C.rightSidebar} h2, ${R} ${C.rightSidebar} h3 { font: bold 10px/1.4 var(--os-font) !important; text-transform: uppercase; color: var(--os-meta) !important; letter-spacing: 0; }`,
     `${R} ${C.rightSidebar} { --size-button-sm-h: 20px; --color-button-secondary-background: var(--os-head); --color-button-secondary-border: var(--os-head-line); --color-button-secondary-text: var(--os-tag); --color-button-primary-background: var(--os-head); --color-button-primary-text: var(--os-tag); }`,
     `${R} ${C.rightSidebar} a { text-decoration: none; }`,

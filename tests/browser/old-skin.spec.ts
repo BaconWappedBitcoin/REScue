@@ -128,6 +128,31 @@ test('a post Reddit hides (its own Hide sets [hidden]) leaves no empty numbered 
   expect(box).toBe(0);
 });
 
+test('a sidebar box with nothing visible inside (hidden Recent posts) is not drawn as an empty bar', async () => {
+  const page = await open(LISTING, {});
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const own = page.locator('#right-sidebar-container aside', { hasText: 'sidebar' });
+  await expect(own).toBeVisible();
+  // Reddit's card around "Recent posts", whose box is hidden (styleTweaks hideRecentPosts).
+  await page.evaluate(() => {
+    const card = document.createElement('aside');
+    card.id = 'recent-card';
+    card.innerHTML =
+      '<recent-posts style="display:none"><aside>Recent posts <button>Clear</button></aside></recent-posts>';
+    document.querySelector('#right-sidebar-container')!.prepend(card);
+  });
+  await expect(page.locator('#recent-card')).toHaveAttribute('data-rescue-empty-box', '');
+  await expect(page.locator('#recent-card')).toBeHidden();
+  await expect(own).toBeVisible();
+  // Shown again (the option switched off): the box comes back.
+  await page.evaluate(() => {
+    document.querySelector<HTMLElement>('#recent-card recent-posts')!.style.display = '';
+    document.querySelector('#recent-card')!.append(document.createTextNode(' '));
+  });
+  await expect(page.locator('#recent-card')).toBeVisible();
+  await expect(page.locator('#recent-card')).not.toHaveAttribute('data-rescue-empty-box');
+});
+
 test('titles open an outside link directly, but Reddit-hosted media opens the post', async () => {
   const page = await open(LISTING, {});
   const title = (id: string) => page.locator(`shreddit-post#${id} .rescue-otitle`);
